@@ -1,0 +1,241 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isNonNegativeNumber(val, maxVal) {
+      return (val is int || val is float) && val >= 0 && val <= maxVal;
+    }
+
+    function isValidBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 80));
+    }
+
+    function isValidBoundedMapList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is map);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'language', 'theme', 'unitSystem',
+          'waterReferenceMl', 'notificationsEnabled', 'onboardingCompleted',
+          'dietaryPreferences', 'allergies', 'updatedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'language', 'theme', 'unitSystem',
+          'waterReferenceMl', 'notificationsEnabled', 'onboardingCompleted',
+          'dietaryPreferences', 'allergies', 'updatedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.displayName is string && data.displayName.size() <= 80
+        && data.language in ['es', 'en']
+        && data.theme in ['light', 'dark', 'system']
+        && data.unitSystem in ['metric', 'imperial']
+        && isNonNegativeNumber(data.waterReferenceMl, 10000)
+        && data.notificationsEnabled is bool
+        && data.onboardingCompleted is bool
+        && isValidBoundedStringList(data.dietaryPreferences, 12)
+        && isValidBoundedStringList(data.allergies, 12)
+        && isNonNegativeNumber(data.updatedAtMs, 9999999999999)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMeal(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'dateKey', 'mealType', 'source',
+          'calories', 'protein', 'carbs', 'fat', 'fiber', 'sugar', 'sodiumMg',
+          'confidence', 'notes', 'items', 'updatedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'dateKey', 'mealType', 'source',
+          'calories', 'protein', 'carbs', 'fat', 'fiber', 'sugar', 'sodiumMg',
+          'confidence', 'notes', 'items', 'updatedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && isValidDateKey(data.dateKey)
+        && data.mealType in ['breakfast', 'lunch', 'dinner', 'snack']
+        && data.source in ['scan', 'manual', 'recipe']
+        && isNonNegativeNumber(data.calories, 15000)
+        && isNonNegativeNumber(data.protein, 1000)
+        && isNonNegativeNumber(data.carbs, 2000)
+        && isNonNegativeNumber(data.fat, 1000)
+        && isNonNegativeNumber(data.fiber, 500)
+        && isNonNegativeNumber(data.sugar, 1000)
+        && isNonNegativeNumber(data.sodiumMg, 25000)
+        && data.confidence in ['high', 'medium', 'low', 'manual']
+        && data.notes is string && data.notes.size() <= 600
+        && isValidBoundedMapList(data.items, 30)
+        && isNonNegativeNumber(data.updatedAtMs, 9999999999999)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHydration(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'dateKey', 'amountMl', 'label', 'loggedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'dateKey', 'amountMl', 'label', 'loggedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && isValidDateKey(data.dateKey)
+        && isNonNegativeNumber(data.amountMl, 5000)
+        && data.amountMl >= 1
+        && data.label is string && data.label.size() <= 60
+        && isNonNegativeNumber(data.loggedAtMs, 9999999999999)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomFood(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'brand', 'kind', 'servingGrams',
+          'calories', 'protein', 'carbs', 'fat', 'fiber', 'sugar', 'sodiumMg',
+          'ingredients', 'updatedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'brand', 'kind', 'servingGrams',
+          'calories', 'protein', 'carbs', 'fat', 'fiber', 'sugar', 'sodiumMg',
+          'ingredients', 'updatedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.brand is string && data.brand.size() <= 80
+        && data.kind in ['food', 'recipe']
+        && isNonNegativeNumber(data.servingGrams, 5000)
+        && data.servingGrams >= 1
+        && isNonNegativeNumber(data.calories, 10000)
+        && isNonNegativeNumber(data.protein, 1000)
+        && isNonNegativeNumber(data.carbs, 1000)
+        && isNonNegativeNumber(data.fat, 1000)
+        && isNonNegativeNumber(data.fiber, 500)
+        && isNonNegativeNumber(data.sugar, 1000)
+        && isNonNegativeNumber(data.sodiumMg, 25000)
+        && isValidBoundedMapList(data.ingredients, 30)
+        && isNonNegativeNumber(data.updatedAtMs, 9999999999999)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'language', 'theme', 'unitSystem',
+          'waterReferenceMl', 'notificationsEnabled', 'onboardingCompleted',
+          'dietaryPreferences', 'allergies', 'updatedAtMs', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /meals/{mealId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(mealId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(mealId)
+          && isValidMeal(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(mealId)
+          && isValidMeal(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'dateKey', 'mealType', 'source',
+            'calories', 'protein', 'carbs', 'fat', 'fiber', 'sugar', 'sodiumMg',
+            'confidence', 'notes', 'items', 'updatedAtMs', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(mealId);
+      }
+
+      match /hydration/{entryId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidHydration(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidHydration(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'dateKey', 'amountMl', 'label', 'loggedAtMs', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+      }
+
+      match /foods/{foodId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(foodId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(foodId)
+          && isValidCustomFood(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(foodId)
+          && isValidCustomFood(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'brand', 'kind', 'servingGrams',
+            'calories', 'protein', 'carbs', 'fat', 'fiber', 'sugar', 'sodiumMg',
+            'ingredients', 'updatedAtMs', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(foodId);
+      }
+    }
+  }
+}

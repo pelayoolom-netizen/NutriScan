@@ -1,0 +1,6 @@
+{
+  "name": "NUTRISCAN",
+  "description": "Escáner nutricional con inteligencia artificial, diario de alimentación, seguimiento de hidratación y estadísticas en una PWA premium optimizada para iPhone.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

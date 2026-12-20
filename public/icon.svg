@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#111113"/>
+  <!-- Corner viewfinder brackets -->
+  <path d="M168 148h48M148 168v48" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  <path d="M344 148h-48M364 168v48" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  <path d="M168 364h48M148 344v-48" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  <path d="M344 364h-48M364 344v-48" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  <!-- Minimalist leaf -->
+  <path d="M256 178c-42 28-62 72-50 116 10 24 28 38 50 40 22-2 40-16 50-40 12-44-8-88-50-116z" stroke="#FFFFFF" stroke-width="16" stroke-linejoin="round" fill="none"/>
+  <path d="M256 218v118" stroke="#6E9E82" stroke-width="14" stroke-linecap="round"/>
+  <path d="M256 266l-28-24M256 292l30-26" stroke="#6E9E82" stroke-width="12" stroke-linecap="round"/>
+</svg>
